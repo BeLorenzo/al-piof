@@ -31,6 +31,14 @@ export const SLATE_SCALE = n([
 ]);
 
 export const THEME_PALETTES: Record<Exclude<AppTheme, 'custom'>, ThemePalette> = {
+  obsidian: {
+    mode: 'dark',
+    neutral: n([
+      '#fafafa', '#f4f4f5', '#e4e4e7', '#d4d4d8', '#a1a1aa', '#71717a',
+      '#52525b', '#3f3f46', '#242429', '#131317', '#09090b',
+    ]),
+    bgApp: 'linear-gradient(180deg, #111114 0%, #09090b 60%, #060608 100%)',
+  },
   dynamic: {
     mode: 'dark',
     neutral: SLATE_SCALE,
