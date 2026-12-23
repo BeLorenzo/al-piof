@@ -9,8 +9,10 @@ import {
   Thermometer,
 } from 'lucide-react';
 import { getEaqiInfo } from '../../utils/aqiScale';
-import { getUvInfo, formatWindSpeed } from '../../utils/meteoMath';
+import { getUvInfo } from '../../utils/thermodynamics';
+import { formatTemperature, formatWindSpeed } from '../../utils/formatters';
 import { useAppStore } from '../../store/useAppStore';
+import { formatTemplate, useTranslation } from '../../i18n';
 import type { HourlyRowData } from '../../types/weather.types';
 
 interface HourlyAccordionDetailsProps {
@@ -19,47 +21,50 @@ interface HourlyAccordionDetailsProps {
 
 export const HourlyAccordionDetails: React.FC<HourlyAccordionDetailsProps> = ({ row }) => {
   const preferences = useAppStore((state) => state.preferences);
-  const aqiInfo = getEaqiInfo(row.europeanAqi);
-  const uvInfo = getUvInfo(row.uvIndex);
+  const { t, lang } = useTranslation();
+  const aqiInfo = getEaqiInfo(row.europeanAqi, lang);
+  const uvInfo = getUvInfo(row.uvIndex, lang);
 
   return (
     <div className="px-3 pb-3 pt-2 grid grid-cols-3 gap-2 bg-slate-950/70 text-[11px] border-t border-slate-800/60 animate-fade-in num-tabular">
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
-          <Mountain className="w-3 h-3 text-sky-400" />
-          <span>Zero Termico</span>
+          <Mountain className="w-3 h-3 text-sky-400 shrink-0" />
+          <span className="truncate">{t.hourly.freezingLevel}</span>
         </div>
         <div className="font-bold text-slate-200 mt-0.5">{row.freezingLevel} m</div>
       </div>
 
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
-          <Thermometer className="w-3 h-3 text-cyan-400" />
-          <span>P. Rugiada</span>
+          <Thermometer className="w-3 h-3 text-cyan-400 shrink-0" />
+          <span className="truncate">{t.hourly.dewPoint}</span>
         </div>
-        <div className="font-bold text-slate-200 mt-0.5">{row.dewPoint}&deg;C</div>
+        <div className="font-bold text-slate-200 mt-0.5">
+          {formatTemperature(row.dewPoint, preferences.roundTemperatures)}C
+        </div>
       </div>
 
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
-          <Droplets className="w-3 h-3 text-blue-400" />
-          <span>Umidità</span>
+          <Droplets className="w-3 h-3 text-blue-400 shrink-0" />
+          <span className="truncate">{t.hourly.humidity}</span>
         </div>
         <div className="font-bold text-slate-200 mt-0.5">{row.relativeHumidity}%</div>
       </div>
 
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
-          <Cloud className="w-3 h-3 text-slate-400" />
-          <span>Copertura</span>
+          <Cloud className="w-3 h-3 text-slate-400 shrink-0" />
+          <span className="truncate">{t.hourly.cloudCover}</span>
         </div>
         <div className="font-bold text-slate-200 mt-0.5">{row.cloudCover}%</div>
       </div>
 
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
-          <Wind className="w-3 h-3 text-cyan-400" />
-          <span>Raffica Max</span>
+          <Wind className="w-3 h-3 text-cyan-400 shrink-0" />
+          <span className="truncate">{t.hourly.maxGust}</span>
         </div>
         <div className="font-bold text-slate-200 mt-0.5">
           {formatWindSpeed(row.windGusts, preferences.windUnit)}
@@ -68,24 +73,29 @@ export const HourlyAccordionDetails: React.FC<HourlyAccordionDetailsProps> = ({ 
 
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
-          <Sun className="w-3 h-3 text-amber-400" />
-          <span>Indice UV</span>
+          <Sun className="w-3 h-3 text-amber-400 shrink-0" />
+          <span className="truncate">{t.hourly.uvIndex}</span>
         </div>
-        <div className="font-bold text-slate-200 mt-0.5">
+        <div className="font-bold text-slate-200 mt-0.5 truncate">
           {uvInfo.ratioText} ({uvInfo.label})
         </div>
       </div>
 
-      {/* Multi-Model Comparison & Reliability */}
       {row.comparison && (
         <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800/80 col-span-3 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-slate-300">
-            <span className="font-semibold flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${row.comparison.dotColorClass}`} />
-              Confronto Modelli ({row.comparison.overallReliability} &bull; {row.comparison.overallScore}%)
+          <div className="flex items-center justify-between text-[11px] text-slate-300 gap-2">
+            <span className="font-semibold flex items-center gap-1.5 min-w-0 truncate">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${row.comparison.dotColorClass}`} />
+              {formatTemplate(t.hourly.modelComparison, {
+                reliability: t.comparison.agreement[row.comparison.overallReliability],
+                score: row.comparison.overallScore,
+              })}
             </span>
-            <span className="text-[10px] text-slate-400">
-              Spread &Delta; {row.comparison.temperature.spread}&deg;C ({row.comparison.temperature.agreement})
+            <span className="text-[10px] text-slate-400 shrink-0">
+              {formatTemplate(t.hourly.spread, {
+                spread: row.comparison.temperature.spread,
+                agreement: t.comparison.agreement[row.comparison.temperature.agreement],
+              })}
             </span>
           </div>
 
@@ -93,34 +103,36 @@ export const HourlyAccordionDetails: React.FC<HourlyAccordionDetailsProps> = ({ 
             {row.comparison.temperature.values.map((v) => (
               <div key={v.modelId} className="p-1 rounded bg-slate-950/70 border border-slate-800/80">
                 <span className="text-slate-400 block truncate">{v.modelName}</span>
-                <strong className="text-slate-100 text-[11px]">{v.value}&deg;C</strong>
+                <strong className="text-slate-100 text-[11px]">
+                  {formatTemperature(v.value, false)}C
+                </strong>
               </div>
             ))}
           </div>
 
           {row.comparison.temperature.average != null && (
             <div className="text-[10px] text-sky-300 font-medium text-center bg-sky-950/40 rounded py-0.5 border border-sky-800/40">
-              Media calcolata (se Blend attivo): <strong>{row.comparison.temperature.average}&deg;C</strong>
+              {t.hourly.blendAverage}{' '}
+              <strong>{formatTemperature(row.comparison.temperature.average, false)}C</strong>
             </div>
           )}
 
-          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-800/50">
-            <span>Pioggia modelli:</span>
-            <span className="text-cyan-300 font-medium">
+          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5 border-t border-slate-800/50 gap-2">
+            <span>{t.hourly.modelRain}</span>
+            <span className="text-cyan-300 font-medium text-right">
               {row.comparison.rain.concordanceLabel}
             </span>
           </div>
         </div>
       )}
 
-      {/* Qualità Aria */}
       <div className="p-2 rounded-lg bg-slate-900/40 border border-slate-800/80 col-span-3 flex items-center justify-between">
         <div className="flex items-center gap-1 text-slate-400 text-[10px]">
           <Leaf className="w-3 h-3 text-emerald-400" />
-          <span>Qualità Aria (EAQI):</span>
+          <span>{t.hourly.airQualityEaqi}</span>
         </div>
         <div className={`font-bold ${aqiInfo.colorClass}`}>
-          {row.europeanAqi !== null ? `${row.europeanAqi} - ${aqiInfo.label}` : 'N/D'}
+          {row.europeanAqi !== null ? `${row.europeanAqi} - ${aqiInfo.label}` : t.common.na}
         </div>
       </div>
     </div>

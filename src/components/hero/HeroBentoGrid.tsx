@@ -1,24 +1,16 @@
 import React from 'react';
 import {
-  Wind,
-  Droplets,
-  Sun,
-  Sunrise,
-  Sunset,
-  Gauge,
   ArrowUp,
   TrendingUp,
   TrendingDown,
-  Minus,
-  Mountain,
-  Leaf,
-  Eye,
-  Cloud,
+  ChevronRight,
 } from 'lucide-react';
 import { getWindDirection, getWindArrowStyle } from '../../utils/windUtils';
-import { getUvInfo, getDewPointComfort, formatWindSpeed } from '../../utils/meteoMath';
+import { getUvInfo, getDewPointComfort } from '../../utils/thermodynamics';
+import { formatTemperature, formatWindSpeed } from '../../utils/formatters';
 import { useAppStore } from '../../store/useAppStore';
-import type { NormalizedWeatherData } from '../../types/weather.types';
+import { useTranslation } from '../../i18n';
+import type { BentoCardId, NormalizedWeatherData } from '../../types/weather.types';
 
 interface HeroBentoGridProps {
   data: NormalizedWeatherData;
@@ -32,6 +24,7 @@ export const HeroBentoGrid: React.FC<HeroBentoGridProps> = ({
   onOpenAirQuality,
 }) => {
   const preferences = useAppStore((state) => state.preferences);
+  const { t, lang } = useTranslation();
   const isToday = selectedDayIndex === 0;
   const currentDay = data.daily[selectedDayIndex] || data.daily[0];
 
@@ -39,164 +32,233 @@ export const HeroBentoGrid: React.FC<HeroBentoGridProps> = ({
   const windDir = getWindDirection(windAngle);
   const windSpeedVal = isToday ? data.current.windSpeed : currentDay.windSpeedMax;
   const windGustsVal = isToday ? data.current.windGusts : currentDay.windGustsMax;
+  const windAlert = windGustsVal >= 35;
 
-  const uvInfo = getUvInfo(currentDay.uvIndexMax);
+  const uvInfo = getUvInfo(currentDay.uvIndexMax, lang);
+  const uvAlert = currentDay.uvIndexMax >= 6;
+
   const dewPointVal = isToday ? data.current.dewPoint : currentDay.dewPointMax;
-  const dewComfort = getDewPointComfort(dewPointVal);
+  const dewComfort = getDewPointComfort(dewPointVal, lang);
   const pressureTrend = isToday ? data.current.pressureTrend : currentDay.pressureTrend;
+  const pressureVal = isToday ? data.current.surfacePressure : currentDay.pressureAvg;
 
   const displayEaqi = isToday ? data.airQuality?.europeanAqi ?? null : currentDay.airQualityEaqi;
-  const displayEaqiLabel = isToday ? data.airQuality?.label ?? 'N/D' : currentDay.airQualityLabel ?? 'N/D';
-  const displayEaqiColor = isToday ? data.airQuality?.colorClass ?? 'text-slate-400' : currentDay.airQualityColor ?? 'text-slate-400';
+  const displayEaqiLabel = isToday
+    ? data.airQuality?.label ?? t.common.na
+    : currentDay.airQualityLabel ?? t.common.na;
+  const displayEaqiColor = isToday
+    ? data.airQuality?.colorClass ?? 'text-slate-400'
+    : currentDay.airQualityColor ?? 'text-slate-400';
+  const aqiAlert = displayEaqi !== null && displayEaqi >= 40;
 
   const visVal = isToday ? data.current.visibility : currentDay.visibilityMin;
-  const visLabel = visVal >= 10 ? 'Ottima' : visVal >= 4 ? 'Buona' : visVal >= 1 ? 'Foschia' : 'Nebbia fitta';
+  const visLabel =
+    visVal >= 10
+      ? t.details.visExcellent
+      : visVal >= 4
+      ? t.details.visGood
+      : visVal >= 1
+      ? t.details.visHaze
+      : t.details.visDenseFog;
+  const cloudVal = isToday ? data.current.cloudCover : currentDay.cloudCoverAvg;
+  const humidityVal = isToday ? data.current.relativeHumidity : currentDay.humidityAvg;
 
   const visibleCards = preferences.visibleBentoCards;
 
-  return (
-    <div className="grid grid-cols-2 gap-2 text-xs">
-      {/* 1. Visibilità & Nebbia */}
-      {visibleCards.includes('visibility') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Visibilità</span>
-            <Eye className="w-3.5 h-3.5 text-sky-400" />
-          </div>
-          <div className="text-base font-bold text-slate-100 num-tabular">{visVal} <span className="text-xs font-normal text-slate-400">km</span></div>
-          <div className="text-[10px] text-slate-400 mt-0.5 truncate">{visLabel}</div>
-        </div>
-      )}
+  const orderedIds: BentoCardId[] = [
+    'airQuality',
+    'wind',
+    'humidity',
+    'sunMoon',
+    'pressureDew',
+    'uv',
+    'visibility',
+    'cloudSun',
+    'freezingLevel',
+  ];
+  const activeIds = orderedIds.filter((id) => visibleCards.includes(id));
 
-      {/* 2. Copertura Nubi */}
-      {visibleCards.includes('cloudSun') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Copertura Nubi</span>
-            <Cloud className="w-3.5 h-3.5 text-indigo-400" />
-          </div>
-          <div className="text-base font-bold text-slate-100 num-tabular">{isToday ? `${data.current.cloudCover}%` : `${currentDay.cloudCoverAvg}%`}</div>
-          <div className="text-[10px] text-slate-400 mt-0.5 truncate">
-            {(isToday ? data.current.cloudCover : currentDay.cloudCoverAvg) < 20 ? 'Cielo terso' : (isToday ? data.current.cloudCover : currentDay.cloudCoverAvg) < 60 ? 'Parz. nuvoloso' : 'Cielo coperto'}
-          </div>
-        </div>
-      )}
+  if (activeIds.length === 0) return null;
 
-      {/* 3. Qualità dell'Aria */}
-      {visibleCards.includes('airQuality') && (
-        <button onClick={onOpenAirQuality} className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl text-left hover:border-slate-700 transition-colors group card-surface" type="button">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Qualità Aria</span>
-            <Leaf className="w-3.5 h-3.5 text-emerald-400" />
-          </div>
-          {displayEaqi !== null ? (
-            <div>
-              <div className="text-base font-bold text-slate-100 num-tabular">EAQI {displayEaqi}</div>
-              <div className="text-[11px] flex items-center justify-between mt-0.5">
-                <span className={`font-semibold ${displayEaqiColor}`}>{displayEaqiLabel}</span>
-                <span className="text-sky-400 group-hover:underline text-[10px]">Dettagli &rarr;</span>
-              </div>
+  const renderCell = (id: BentoCardId) => {
+    switch (id) {
+      case 'airQuality':
+        return (
+          <button
+            onClick={onOpenAirQuality}
+            type="button"
+            className="w-full h-full p-3.5 text-left flex flex-col justify-between hover:bg-slate-800/25 transition-colors group"
+          >
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{t.details.airQuality}</span>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-300 transition-colors shrink-0" />
             </div>
-          ) : <div className="text-xs text-slate-500">Non disponibile</div>}
-        </button>
-      )}
+            {displayEaqi !== null ? (
+              <div className="mt-1">
+                <div className={`text-[15px] font-semibold num-tabular ${aqiAlert ? displayEaqiColor : 'text-slate-100'}`}>
+                  EAQI {displayEaqi}
+                </div>
+                <div className={`text-[11px] mt-0.5 ${aqiAlert ? displayEaqiColor : 'text-slate-400'}`}>
+                  {displayEaqiLabel} · {t.details.pollen}
+                </div>
+              </div>
+            ) : (
+              <div className="text-xs text-slate-500 mt-1">{t.details.notAvailable}</div>
+            )}
+          </button>
+        );
 
-      {/* 4. Pressione & Punto di Rugiada */}
-      {visibleCards.includes('pressureDew') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Pressione &amp; Rugiada</span>
-            <Gauge className="w-3.5 h-3.5 text-sky-400" />
+      case 'wind':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.wind}</div>
+            <div className={`flex items-center gap-1.5 text-[15px] font-semibold mt-1 num-tabular ${windAlert ? 'text-amber-400' : 'text-slate-100'}`}>
+              <span style={getWindArrowStyle(windAngle)} className="inline-block">
+                <ArrowUp className={`w-3.5 h-3.5 ${windAlert ? 'text-amber-400' : 'text-slate-400'}`} />
+              </span>
+              <span>{formatWindSpeed(windSpeedVal, preferences.windUnit)}</span>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5 num-tabular">
+              {windDir} · {t.details.gustShort} {formatWindSpeed(windGustsVal, preferences.windUnit)}
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 text-base font-bold text-slate-100 num-tabular">
-            <span>{isToday ? data.current.surfacePressure : currentDay.pressureAvg} hPa</span>
-            {pressureTrend === 'rising' ? <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> : pressureTrend === 'falling' ? <TrendingDown className="w-3.5 h-3.5 text-rose-400" /> : <Minus className="w-3.5 h-3.5 text-slate-400" />}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate num-tabular">
-            Rugiada {dewPointVal}&deg; &bull; <span className={`font-medium ${dewComfort.colorClass}`}>{dewComfort.label}</span>
-          </div>
-        </div>
-      )}
+        );
 
-      {/* 5. Vento & Raffiche */}
-      {visibleCards.includes('wind') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Vento</span>
-            <Wind className="w-3.5 h-3.5 text-cyan-400" />
+      case 'humidity':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.humidity}</div>
+            <div className="text-[15px] font-semibold text-slate-100 mt-1 num-tabular">
+              {humidityVal}%
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5 num-tabular">
+              {t.details.dewPoint} {formatTemperature(dewPointVal, preferences.roundTemperatures)}
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 text-base font-bold text-slate-100 num-tabular">
-            <span style={getWindArrowStyle(windAngle)} className="inline-block"><ArrowUp className="w-4 h-4 text-cyan-400" /></span>
-            <span>{formatWindSpeed(windSpeedVal, preferences.windUnit)}</span>
-          </div>
-          <div className="text-[11px] text-slate-400 mt-0.5 truncate num-tabular">
-            {windDir} &bull; Raffica {formatWindSpeed(windGustsVal, preferences.windUnit)}
-          </div>
-        </div>
-      )}
+        );
 
-      {/* 6. Umidità Relativa */}
-      {visibleCards.includes('humidity') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Umidità Relativa</span>
-            <Droplets className="w-3.5 h-3.5 text-blue-400" />
+      case 'sunMoon':
+        return (
+          <div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{t.details.sunMoon}</span>
+              <span title={currentDay.moon.phaseName}>{currentDay.moon.phaseIcon}</span>
+            </div>
+            <div className="text-[15px] font-semibold text-slate-100 mt-1 num-tabular">
+              {currentDay.sunrise} – {currentDay.sunset}
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5 num-tabular truncate">
+              {currentDay.moon.phaseName} · {currentDay.moon.illuminationPct}%
+            </div>
           </div>
-          <div className="text-base font-bold text-slate-100 num-tabular">{isToday ? `${data.current.relativeHumidity}%` : `${currentDay.humidityAvg}%`}</div>
-          <div className="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
-            <div className="bg-blue-400 h-full rounded-full transition-all" style={{ width: `${isToday ? data.current.relativeHumidity : currentDay.humidityAvg}%` }} />
-          </div>
-        </div>
-      )}
+        );
 
-      {/* 7. Indice UV */}
-      {visibleCards.includes('uv') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Indice UV Max</span>
-            <Sun className="w-3.5 h-3.5 text-amber-400" />
+      case 'pressureDew':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.pressure}</div>
+            <div className="flex items-center gap-1.5 text-[15px] font-semibold text-slate-100 mt-1 num-tabular">
+              <span>{pressureVal} hPa</span>
+              {pressureTrend === 'rising' ? (
+                <TrendingUp className="w-3.5 h-3.5 text-slate-400" />
+              ) : pressureTrend === 'falling' ? (
+                <TrendingDown className="w-3.5 h-3.5 text-amber-400" />
+              ) : null}
+            </div>
+            <div className={`text-[11px] mt-0.5 ${dewPointVal > 20 ? dewComfort.colorClass : 'text-slate-400'}`}>
+              {pressureTrend === 'rising'
+                ? t.details.pressureRising
+                : pressureTrend === 'falling'
+                ? t.details.pressureFalling
+                : t.details.pressureSteady}{' '}
+              · {dewComfort.label}
+            </div>
           </div>
-          <div className="text-base font-bold text-slate-100 num-tabular">{uvInfo.ratioText}</div>
-          <div className="w-full bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
-            <div className={`h-full rounded-full ${uvInfo.bgClass}`} style={{ width: `${uvInfo.progressPct}%` }} />
-          </div>
-          <div className={`text-[10px] font-semibold mt-1 ${uvInfo.colorClass}`}>{uvInfo.label}</div>
-        </div>
-      )}
+        );
 
-      {/* 8. Sole & Luna */}
-      {visibleCards.includes('sunMoon') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-            <span className="font-medium">Sole &amp; Luna</span>
-            <span className="text-xs" title={currentDay.moon.phaseName}>{currentDay.moon.phaseIcon}</span>
+      case 'uv':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.uvMax}</div>
+            <div className={`text-[15px] font-semibold mt-1 num-tabular ${uvAlert ? uvInfo.colorClass : 'text-slate-100'}`}>
+              {uvInfo.ratioText}
+            </div>
+            <div className={`text-[11px] mt-0.5 ${uvAlert ? uvInfo.colorClass : 'text-slate-400'}`}>
+              {uvInfo.label}
+            </div>
           </div>
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-100 num-tabular">
-            <div className="flex items-center gap-1"><Sunrise className="w-3.5 h-3.5 text-amber-300" /><span>{currentDay.sunrise}</span></div>
-            <div className="flex items-center gap-1"><Sunset className="w-3.5 h-3.5 text-orange-400" /><span>{currentDay.sunset}</span></div>
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1 num-tabular">
-            <span>{currentDay.moon.phaseName}</span>
-            <span className="text-slate-300 font-medium">{currentDay.moon.illuminationPct}% luce</span>
-          </div>
-        </div>
-      )}
+        );
 
-      {/* 9. Zero Termico (Opzionale) */}
-      {visibleCards.includes('freezingLevel') && (
-        <div className="p-3 bg-slate-900/70 border border-slate-800/90 rounded-2xl card-surface">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-medium">Zero Termico</span>
-            <Mountain className="w-3.5 h-3.5 text-sky-400" />
+      case 'visibility':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.visibility}</div>
+            <div className={`text-[15px] font-semibold mt-1 num-tabular ${visVal < 2 ? 'text-amber-400' : 'text-slate-100'}`}>
+              {visVal} km
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5">{visLabel}</div>
           </div>
-          <div className="text-base font-bold text-slate-100 num-tabular">
-            {isToday ? data.current.freezingLevel : currentDay.freezingLevelMax} <span className="text-xs font-normal text-slate-400">m s.l.m.</span>
+        );
+
+      case 'cloudSun':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.cloudCover}</div>
+            <div className="text-[15px] font-semibold text-slate-100 mt-1 num-tabular">
+              {cloudVal}%
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5">
+              {cloudVal < 20
+                ? t.details.skyClear
+                : cloudVal < 60
+                ? t.details.skyPartlyCloudy
+                : t.details.skyOvercast}
+            </div>
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5 truncate">
-            {isToday ? `Min: ${currentDay.freezingLevelMin} m` : `${currentDay.freezingLevelMin} - ${currentDay.freezingLevelMax} m`}
+        );
+
+      case 'freezingLevel':
+        return (
+          <div>
+            <div className="text-[11px] text-slate-500">{t.details.freezingLevel}</div>
+            <div className="text-[15px] font-semibold text-slate-100 mt-1 num-tabular">
+              {isToday ? data.current.freezingLevel : currentDay.freezingLevelMax} m
+            </div>
+            <div className="text-[11px] text-slate-400 mt-0.5 num-tabular">
+              {t.details.minShort} {currentDay.freezingLevelMin} m
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        );
+    }
+  };
+
+  return (
+    <section className="space-y-2">
+      <div className="flex items-center px-1">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+          {t.details.title}
+        </span>
+      </div>
+
+      {/* Unified hairline grid (one surface, thin 1px dividers) */}
+      <div className="rounded-2xl bg-slate-900/55 border border-slate-800/75 overflow-hidden grid grid-cols-2 card-surface">
+        {activeIds.map((id, idx) => {
+          const isLeft = idx % 2 === 0;
+          const hasTop = idx >= 2;
+          const isOddLast = idx === activeIds.length - 1 && activeIds.length % 2 === 1;
+          const isButtonCell = id === 'airQuality';
+          return (
+            <div
+              key={id}
+              className={`${isButtonCell ? 'p-0' : 'p-3.5'} min-w-0 ${isOddLast ? 'col-span-2' : ''} ${
+                isLeft && !isOddLast ? 'border-r border-slate-800/65' : ''
+              } ${hasTop ? 'border-t border-slate-800/65' : ''}`}
+            >
+              {renderCell(id)}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 };

@@ -1,68 +1,137 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  CloudRain,
-  MapPin,
   Star,
   Navigation,
-  Search,
   Loader2,
-  SlidersHorizontal,
+  ChevronDown,
+  RefreshCw,
+  WifiOff,
 } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
 import { useAppStore } from '../../store/useAppStore';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { formatTemplate, useTranslation } from '../../i18n';
 import type { WeatherModel, Location } from '../../types/weather.types';
 
 interface TopBarProps {
   onOpenSearch: () => void;
+  updatedAt?: string;
+  isFetching: boolean;
+  onRefresh: () => void;
 }
 
 const MODELS: { id: WeatherModel; label: string }[] = [
-  { id: 'best_match', label: 'Auto (Blend)' },
+  { id: 'best_match', label: 'Blend' },
   { id: 'meteoswiss_icon_ch2', label: 'MeteoSwiss' },
   { id: 'ecmwf_ifs025', label: 'ECMWF' },
   { id: 'icon_d2', label: 'ICON-D2' },
 ];
 
-export const TopBar: React.FC<TopBarProps> = ({ onOpenSearch }) => {
+export const TopBar: React.FC<TopBarProps> = ({
+  onOpenSearch,
+  updatedAt,
+  isFetching,
+  onRefresh,
+}) => {
   const {
     selectedLocation,
     favorites,
     selectedModel,
     setSelectedLocation,
     setSelectedModel,
-    setIsSettingsOpen,
     toggleFavorite,
     isFavorite,
   } = useAppStore();
 
+  const { t } = useTranslation();
   const { getCurrentLocation, isLoading: isGpsLoading } = useGeolocation();
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
   const isFav = isFavorite(selectedLocation.id);
   const isGpsActive = Boolean(selectedLocation.isCurrentLocation);
 
-  return (
-    <header className="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5">
-      {/* Upper line: App title, active model selector and customize tool */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400">
-            <CloudRain className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-white tracking-tight leading-none">
-              Al piöf
-            </h1>
-            <span className="text-[10px] text-sky-400/80 font-medium">
-              Previsioni Multi-Modello
-            </span>
-          </div>
-        </div>
+  let formattedTime = '--:--';
+  if (updatedAt) {
+    try {
+      formattedTime = format(parseISO(updatedAt), 'HH:mm');
+    } catch {
+      formattedTime = updatedAt;
+    }
+  }
 
-        {/* Controls: Model selector + Settings */}
-        <div className="flex items-center gap-1.5">
+  return (
+    <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/60">
+      {!isOnline && (
+        <div className="bg-amber-950/80 border-b border-amber-800/70 px-4 py-1 text-[11px] text-amber-200 flex items-center justify-center gap-1.5">
+          <WifiOff className="w-3 h-3 text-amber-400 shrink-0" />
+          <span>{t.common.offlineCached}</span>
+        </div>
+      )}
+
+      {/* Single clean editorial header row (elevation moved to Hero eyebrow for wider city names) */}
+      <div className="px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-2">
+        <button
+          onClick={onOpenSearch}
+          type="button"
+          aria-label={t.topBar.searchLocationAria}
+          className="flex items-center gap-1 min-w-0 flex-1 text-left group"
+        >
+          <span className="text-base font-semibold text-slate-100 tracking-tight truncate group-hover:text-sky-300 transition-colors">
+            {selectedLocation.name}
+          </span>
+          <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0 group-hover:text-slate-300 transition-colors" />
+        </button>
+
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            onClick={() => toggleFavorite(selectedLocation)}
+            title={isFav ? t.topBar.removeFavorite : t.topBar.addFavorite}
+            aria-label={isFav ? t.topBar.removeFavorite : t.topBar.addFavorite}
+            className="p-1.5 rounded-full hover:bg-slate-900 text-slate-500 hover:text-slate-200 transition-colors"
+            type="button"
+          >
+            <Star
+              className={`w-3.5 h-3.5 ${
+                isFav ? 'text-amber-400 fill-amber-400' : ''
+              }`}
+            />
+          </button>
+
+          <button
+            onClick={() => getCurrentLocation()}
+            disabled={isGpsLoading}
+            title={isGpsActive ? t.topBar.gpsActive : t.topBar.useGps}
+            aria-label={isGpsActive ? t.topBar.gpsActive : t.topBar.useGps}
+            type="button"
+            className={`p-1.5 rounded-full transition-colors disabled:opacity-50 ${
+              isGpsActive
+                ? 'bg-sky-500/15 text-sky-400'
+                : 'text-slate-500 hover:bg-slate-900 hover:text-slate-200'
+            }`}
+          >
+            {isGpsLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+            ) : (
+              <Navigation className="w-3.5 h-3.5" />
+            )}
+          </button>
+
           <select
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value as WeatherModel)}
-            className="text-xs bg-slate-900 border border-slate-800 text-sky-300 rounded-lg px-2 py-1 outline-none focus:border-sky-500 cursor-pointer"
+            aria-label={t.topBar.modelAria}
+            className="text-[11px] font-medium bg-slate-900/45 border border-slate-800/60 hover:border-slate-700/80 text-slate-300 rounded-full px-2 py-1 ml-0.5 outline-none focus:border-sky-500/60 cursor-pointer transition-colors"
           >
             {MODELS.map((m) => (
               <option key={m.id} value={m.id} className="bg-slate-900 text-slate-200">
@@ -72,88 +141,33 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenSearch }) => {
           </select>
 
           <button
-            onClick={() => setIsSettingsOpen(true)}
-            title="Personalizza stile e dati"
-            className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-sky-400 border border-slate-800 transition-colors"
+            onClick={onRefresh}
+            disabled={isFetching}
             type="button"
+            title={t.topBar.refreshForecast}
+            aria-label={formatTemplate(t.topBar.updatedAtAria, { time: formattedTime })}
+            className="flex items-center gap-1 px-1.5 py-1 rounded-full text-[11px] text-slate-500 hover:text-slate-200 hover:bg-slate-900 disabled:opacity-60 transition-colors num-tabular"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <RefreshCw className={`w-3 h-3 ${isFetching ? 'animate-spin text-sky-400' : ''}`} />
+            <span className="hidden min-[360px]:inline">{formattedTime}</span>
           </button>
         </div>
       </div>
 
-      {/* Location row with GPS, Star and Search trigger */}
-      <div className="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800/90 rounded-xl px-3 py-2 mb-2.5 card-surface">
-        <button
-          onClick={onOpenSearch}
-          className="flex items-center gap-2 text-left min-w-0 flex-1 group"
-        >
-          <MapPin className="w-4 h-4 text-sky-400 shrink-0 group-hover:scale-110 transition-transform" />
-          <div className="min-w-0 truncate">
-            <div className="text-sm font-semibold text-slate-100 truncate group-hover:text-sky-300 transition-colors">
-              {selectedLocation.name}
-            </div>
-            <div className="text-[10px] text-slate-400 truncate num-tabular">
-              {selectedLocation.elevation ? `${selectedLocation.elevation} m s.l.m.` : ''}
-              {selectedLocation.population ? ` • ${selectedLocation.population.toLocaleString('it-IT')} ab.` : ''}
-              {selectedLocation.admin2 ? ` • Prov. ${selectedLocation.admin2}` : selectedLocation.admin1 ? ` • ${selectedLocation.admin1}` : ''}
-            </div>
-          </div>
-        </button>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            onClick={() => toggleFavorite(selectedLocation)}
-            title={isFav ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'}
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 transition-colors"
-          >
-            <Star
-              className={`w-4 h-4 ${
-                isFav ? 'text-amber-400 fill-amber-400' : 'hover:text-amber-300'
-              }`}
-            />
-          </button>
-
-          <button
-            onClick={() => getCurrentLocation()}
-            disabled={isGpsLoading}
-            title={isGpsActive ? 'Posizione GPS attiva (clicca per aggiornare)' : 'Usa posizione GPS'}
-            className={`p-1.5 rounded-lg border transition-all disabled:opacity-50 ${
-              isGpsActive
-                ? 'bg-sky-500/20 border-sky-500/40 text-sky-300 shadow-sm shadow-sky-950'
-                : 'bg-transparent border-transparent hover:bg-slate-800 text-slate-400 hover:text-sky-400'
-            }`}
-          >
-            {isGpsLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
-            ) : (
-              <Navigation className="w-4 h-4" />
-            )}
-          </button>
-
-          <button
-            onClick={onOpenSearch}
-            title="Cerca località"
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-sky-400 transition-colors"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Horizontal scrolling favorites pills */}
+      {/* Ultra-slim favorites strip */}
       {favorites.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1.5">
+        <div className="px-4 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {favorites.map((fav: Location) => {
             const active = fav.id === selectedLocation.id;
             return (
               <button
                 key={fav.id}
                 onClick={() => setSelectedLocation({ ...fav, isCurrentLocation: false })}
-                className={`shrink-0 text-xs px-2.5 py-1 rounded-full border transition-all ${
+                type="button"
+                className={`shrink-0 text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${
                   active
-                    ? 'bg-sky-500/20 border-sky-500/60 text-sky-200 font-medium shadow-sm shadow-sky-950'
-                    : 'bg-slate-900/60 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                    ? 'bg-slate-900 border-sky-400/45 text-slate-100 font-medium'
+                    : 'bg-transparent border-slate-800/70 text-slate-400 hover:text-slate-200 hover:border-slate-700'
                 }`}
               >
                 {fav.name}
