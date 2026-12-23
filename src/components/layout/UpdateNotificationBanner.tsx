@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDownToLine, X, Sparkles } from 'lucide-react';
+import { ArrowDownToLine, X } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { checkForAppUpdates, CURRENT_APP_VERSION, isNewer, UpdateInfo } from '../../utils/updateChecker';
 import { openExternalUrl } from '../../utils/widgetBridge';
@@ -87,9 +87,11 @@ export const UpdateNotificationBanner: React.FC = () => {
           <X className="w-5 h-5" />
         </button>
 
-        <div className="relative mx-auto mb-4 w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500/30 to-indigo-500/30 border border-sky-400/40 flex items-center justify-center text-sky-400 shadow-lg shadow-sky-500/20">
-          <Sparkles className="w-8 h-8 animate-pulse" />
-        </div>
+        <img
+          src="/favicon.svg"
+          alt="Al piöf"
+          className="relative mx-auto mb-4 w-16 h-16 rounded-2xl border border-slate-700/70 shadow-lg"
+        />
 
         <div className="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold mb-2">
           {t.update.badge}
