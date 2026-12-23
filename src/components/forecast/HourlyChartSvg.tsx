@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatTemperature } from '../../utils/meteoMath';
+import { formatTemperature } from '../../utils/formatters';
 import type { UserPreferences } from '../../types/weather.types';
 
 export interface ChartPoint {
@@ -22,6 +22,7 @@ interface HourlyChartSvgProps {
   setActiveHourIndex: (index: number) => void;
   maxRain: number;
   preferences: UserPreferences;
+  nowLabel: string;
   svgWidth: number;
   svgHeight: number;
   paddingX: number;
@@ -41,6 +42,7 @@ export const HourlyChartSvg: React.FC<HourlyChartSvgProps> = ({
   setActiveHourIndex,
   maxRain,
   preferences,
+  nowLabel,
   svgWidth,
   svgHeight,
   paddingX,
@@ -53,17 +55,16 @@ export const HourlyChartSvg: React.FC<HourlyChartSvgProps> = ({
   return (
     <div
       ref={scrollContainerRef}
-      className="overflow-x-auto no-scrollbar bg-slate-900/60 border border-slate-800/80 rounded-3xl p-2 select-none card-surface"
+      className="overflow-x-auto no-scrollbar bg-slate-900/55 border border-slate-800/75 rounded-2xl p-2 select-none card-surface"
     >
       <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-[840px] h-[260px] overflow-visible">
         <defs>
           <linearGradient id="tempGradient2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.25" />
+            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.2" />
             <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
           </linearGradient>
         </defs>
 
-        {/* Separatore corsia pioggia */}
         <line
           x1={paddingX}
           y1={tempBottom + 12}
@@ -74,10 +75,8 @@ export const HourlyChartSvg: React.FC<HourlyChartSvgProps> = ({
           strokeWidth="1"
         />
 
-        {/* Area sfumata temperatura */}
         <path d={areaD} fill="url(#tempGradient2)" />
 
-        {/* Marker ora attuale */}
         {currentHourPoint && (
           <g>
             <line
@@ -87,20 +86,30 @@ export const HourlyChartSvg: React.FC<HourlyChartSvgProps> = ({
               y2={svgHeight - 22}
               className="stroke-sky-400"
               strokeDasharray="3 3"
-              strokeWidth="1.5"
-              opacity="0.8"
+              strokeWidth="1.25"
+              opacity="0.7"
             />
-            <rect x={currentHourPoint.x - 14} y={tempTop - 22} width={28} height={14} rx={4} className="fill-sky-500" />
-            <text x={currentHourPoint.x} y={tempTop - 12} textAnchor="middle" className="fill-accent-contrast text-[9px] font-black">
-              ORA
+            <rect
+              x={currentHourPoint.x - 19}
+              y={tempTop - 22}
+              width={38}
+              height={14}
+              rx={7}
+              className="fill-sky-500"
+            />
+            <text
+              x={currentHourPoint.x}
+              y={tempTop - 12}
+              textAnchor="middle"
+              className="fill-accent-contrast text-[8.5px] font-bold"
+            >
+              {nowLabel}
             </text>
           </g>
         )}
 
-        {/* Linea temperatura */}
-        <path d={pathD} fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={pathD} fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
 
-        {/* Barre pioggia */}
         {points.map((pt) => {
           const barHeight = pt.rain > 0 ? Math.max(4, (pt.rain / maxRain) * maxBarHeight) : 0;
           const barY = rainBaseline - barHeight;
@@ -127,7 +136,6 @@ export const HourlyChartSvg: React.FC<HourlyChartSvgProps> = ({
           );
         })}
 
-        {/* Punti e label temperatura */}
         {points.map((pt, i) => {
           const showLabel = i % 3 === 0 || i === points.length - 1;
           const isActive = activeHourIndex === i;
@@ -137,17 +145,17 @@ export const HourlyChartSvg: React.FC<HourlyChartSvgProps> = ({
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={isActive ? 5 : 3}
+                r={isActive ? 5 : 2.75}
                 className={isActive ? 'fill-white stroke-sky-400' : 'fill-slate-950 stroke-amber-400'}
                 strokeWidth="2"
               />
               {showLabel && (
-                <text x={pt.x} y={pt.y - 7} textAnchor="middle" className="fill-slate-200 text-[10px] font-bold num-tabular">
+                <text x={pt.x} y={pt.y - 8} textAnchor="middle" className="fill-slate-200 text-[10px] font-medium num-tabular">
                   {formatTemperature(pt.temp, preferences.roundTemperatures)}
                 </text>
               )}
               {showLabel && (
-                <text x={pt.x} y={svgHeight - 8} textAnchor="middle" className="fill-slate-400 text-[10px] num-tabular">
+                <text x={pt.x} y={svgHeight - 8} textAnchor="middle" className="fill-slate-500 text-[10px] num-tabular">
                   {pt.hour}
                 </text>
               )}

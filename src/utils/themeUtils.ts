@@ -9,6 +9,7 @@ import {
   type NeutralScale,
   type ThemePalette,
 } from './themePalettes';
+import { ensureFontLoaded } from './fontLoader';
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '').trim();
@@ -178,4 +179,6 @@ export function applyThemeToDocument(
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', palette.neutral[950]);
+
+  ensureFontLoaded(preferences.font);
 }

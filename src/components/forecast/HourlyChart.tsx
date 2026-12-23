@@ -1,22 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Droplets, Thermometer, Wind } from 'lucide-react';
+import { Wind } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
-import { formatTemperature, formatWindSpeed } from '../../utils/meteoMath';
+import { formatTemperature, formatWindSpeed } from '../../utils/formatters';
+import { formatTemplate, useTranslation } from '../../i18n';
 import { HourlyChartSvg } from './HourlyChartSvg';
 import type { HourlyRowData } from '../../types/weather.types';
 
 interface HourlyChartProps {
   hourly: HourlyRowData[];
   isToday?: boolean;
+  currentHourNum?: number;
 }
 
-export const HourlyChart: React.FC<HourlyChartProps> = ({ hourly, isToday = false }) => {
+export const HourlyChart: React.FC<HourlyChartProps> = ({
+  hourly,
+  isToday = false,
+  currentHourNum: currentHourProp,
+}) => {
   const preferences = useAppStore((state) => state.preferences);
+  const { t } = useTranslation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const currentHourNum = new Date().getHours();
-  const [activeHourIndex, setActiveHourIndex] = useState<number | null>(
-    isToday ? Math.min(currentHourNum, hourly.length - 1) : null
-  );
+  const currentHourNum = currentHourProp ?? new Date().getHours();
+  const chartKey = `${hourly[0]?.time ?? ''}-${isToday ? 'today' : 'future'}-${currentHourNum}`;
+  const [selection, setSelection] = useState<{ key: string; index: number } | null>(null);
+  const activeHourIndex =
+    selection && selection.key === chartKey
+      ? selection.index
+      : isToday
+      ? Math.min(currentHourNum, Math.max(0, hourly.length - 1))
+      : null;
+  const setActiveHourIndex = (index: number) => setSelection({ key: chartKey, index });
 
   const svgWidth = 840;
   const svgHeight = 260;
@@ -27,7 +40,6 @@ export const HourlyChart: React.FC<HourlyChartProps> = ({ hourly, isToday = fals
   const rainBaseline = 225;
   const maxBarHeight = 36;
 
-  // Auto-scroll to current hour on mount if today
   useEffect(() => {
     if (isToday && scrollContainerRef.current) {
       const currentX =
@@ -47,7 +59,6 @@ export const HourlyChart: React.FC<HourlyChartProps> = ({ hourly, isToday = fals
   const tempRange = Math.max(1, maxTemp - minTemp);
   const maxRain = Math.max(1, ...hourly.map((h) => h.precipitation));
 
-  // Generate points for the temperature line
   const points = hourly.map((h, i) => {
     const x = paddingX + (i / (hourly.length - 1)) * (svgWidth - paddingX * 2);
     const normalizedTemp = (h.temperature - minTemp) / tempRange;
@@ -75,42 +86,43 @@ export const HourlyChart: React.FC<HourlyChartProps> = ({ hourly, isToday = fals
     : null;
 
   return (
-    <div className="w-full px-4 py-3 space-y-2">
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-1.5 text-slate-300 font-semibold">
-          <Thermometer className="w-4 h-4 text-amber-400" />
-          <span>Andamento Orario (Temp &amp; Pioggia)</span>
-        </div>
+    <div className="w-full px-4 pt-3 pb-1 space-y-2.5">
+      {/* Hairline Obsidian header */}
+      <div className="flex items-center justify-between px-1">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+          {t.chart.title}
+        </span>
         <div className="flex items-center gap-3 text-slate-400 text-[11px]">
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" />
-            <span>Temp</span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
+            <span>{t.chart.temp}</span>
           </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-cyan-500 inline-block" />
-            <span>Pioggia</span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block" />
+            <span>{t.chart.rain}</span>
           </span>
         </div>
       </div>
 
-      {/* Active inspector banner if user taps a point */}
+      {/* Hairline active point readout */}
       {activePoint && (
-        <div className="px-3 py-2 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between text-xs text-slate-300 animate-fade-in card-surface num-tabular">
-          <span className="font-bold text-sky-400">Ore {activePoint.hour}:</span>
-          <span className="text-white font-bold">
+        <div className="px-3.5 py-2 bg-slate-900/55 border border-slate-800/75 rounded-2xl flex items-center justify-between text-xs text-slate-300 animate-fade-in card-surface num-tabular">
+          <span className="font-medium text-sky-400">
+            {formatTemplate(t.chart.hourPrefix, { hour: activePoint.hour })}
+          </span>
+          <span className="text-slate-100 font-semibold">
             {formatTemperature(activePoint.temp, preferences.roundTemperatures)}
           </span>
-          <span className="text-cyan-300">
-            Pioggia: {activePoint.rain > 0 ? `${activePoint.rain} mm` : '0 mm'}
+          <span className={activePoint.rain > 0 ? 'text-cyan-400 font-medium' : 'text-slate-500'}>
+            {activePoint.rain > 0 ? `${activePoint.rain} mm` : '0 mm'}
           </span>
           <span className="text-slate-400 flex items-center gap-1">
-            <Wind className="w-3 h-3 text-slate-400" />
+            <Wind className="w-3 h-3 text-slate-500" />
             {formatWindSpeed(activePoint.windSpeed, preferences.windUnit)}
           </span>
         </div>
       )}
 
-      {/* Horizontally scrollable SVG chart container */}
       <HourlyChartSvg
         points={points}
         pathD={pathD}
@@ -120,6 +132,7 @@ export const HourlyChart: React.FC<HourlyChartProps> = ({ hourly, isToday = fals
         setActiveHourIndex={setActiveHourIndex}
         maxRain={maxRain}
         preferences={preferences}
+        nowLabel={t.hourly.nowBadge}
         svgWidth={svgWidth}
         svgHeight={svgHeight}
         paddingX={paddingX}
@@ -131,12 +144,19 @@ export const HourlyChart: React.FC<HourlyChartProps> = ({ hourly, isToday = fals
       />
 
       <div className="flex items-center justify-between text-[11px] text-slate-500 px-1 num-tabular">
-        <span>Minima: <strong className="text-slate-300">{formatTemperature(minTemp, preferences.roundTemperatures)}</strong></span>
-        <span>Massima: <strong className="text-slate-300">{formatTemperature(maxTemp, preferences.roundTemperatures)}</strong></span>
-        <span className="text-slate-400 flex items-center gap-1">
-          <Droplets className="w-3 h-3 text-cyan-400" />
-          <span>Tocca un punto per dettagli</span>
+        <span>
+          {t.chart.minLabel}{' '}
+          <strong className="text-slate-300 font-medium">
+            {formatTemperature(minTemp, preferences.roundTemperatures)}
+          </strong>
         </span>
+        <span>
+          {t.chart.maxLabel}{' '}
+          <strong className="text-slate-300 font-medium">
+            {formatTemperature(maxTemp, preferences.roundTemperatures)}
+          </strong>
+        </span>
+        <span className="text-slate-500">{t.chart.tapHint}</span>
       </div>
     </div>
   );

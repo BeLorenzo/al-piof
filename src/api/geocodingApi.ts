@@ -1,8 +1,11 @@
+import { getTranslations } from '../i18n';
 import type {
+  AppLanguage,
   GeocodingResponse,
   Location,
   ReverseGeocodeResult,
 } from '../types/weather.types';
+import { fetchWithTimeout } from './httpClient';
 
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 const GEOCODING_SEARCH_URL = 'https://geocoding-api.open-meteo.com/v1/search';
@@ -29,14 +32,18 @@ interface NominatimResultItem {
   };
 }
 
-export async function searchLocations(query: string): Promise<Location[]> {
+export async function searchLocations(
+  query: string,
+  signal?: AbortSignal,
+  lang: AppLanguage = 'it'
+): Promise<Location[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
   const openMeteoParams = new URLSearchParams({
     name: trimmed,
     count: '6',
-    language: 'it',
+    language: lang,
     format: 'json',
   });
 
@@ -45,15 +52,18 @@ export async function searchLocations(query: string): Promise<Location[]> {
     format: 'json',
     addressdetails: '1',
     limit: '6',
+    'accept-language': lang,
     countrycodes: 'it,ch',
   });
 
   const [openMeteoRes, nominatimRes] = await Promise.allSettled([
-    fetch(`${GEOCODING_SEARCH_URL}?${openMeteoParams.toString()}`).then((r) =>
-      r.ok ? (r.json() as Promise<GeocodingResponse>) : null
-    ),
-    fetch(`${NOMINATIM_SEARCH_URL}?${nominatimParams.toString()}`, {
-      headers: { 'User-Agent': 'AlPiofWeatherApp/1.0' },
+    fetchWithTimeout(`${GEOCODING_SEARCH_URL}?${openMeteoParams.toString()}`, {
+      timeoutMs: 8000,
+      signal,
+    }).then((r) => (r.ok ? (r.json() as Promise<GeocodingResponse>) : null)),
+    fetchWithTimeout(`${NOMINATIM_SEARCH_URL}?${nominatimParams.toString()}`, {
+      timeoutMs: 8000,
+      signal,
     }).then((r) => (r.ok ? (r.json() as Promise<NominatimResultItem[]>) : null)),
   ]);
 
@@ -120,7 +130,7 @@ export async function searchLocations(query: string): Promise<Location[]> {
       results.push({
         id: `${lat.toFixed(4)}_${lon.toFixed(4)}_${formattedName}`,
         name: formattedName,
-        country: a.country || 'Italia',
+        country: a.country || '',
         admin1: a.state || '',
         admin2: a.county || city || '',
         latitude: lat,
@@ -134,17 +144,22 @@ export async function searchLocations(query: string): Promise<Location[]> {
 
 export async function reverseGeocodeGps(
   latitude: number,
-  longitude: number
+  longitude: number,
+  lang: AppLanguage = 'it'
 ): Promise<Location> {
+  const t = getTranslations(lang);
   const params = new URLSearchParams({
     latitude: latitude.toString(),
     longitude: longitude.toString(),
-    localityLanguage: 'it',
+    localityLanguage: lang,
   });
 
-  const response = await fetch(`${REVERSE_GEOCODE_URL}?${params.toString()}`);
+  const response = await fetchWithTimeout(
+    `${REVERSE_GEOCODE_URL}?${params.toString()}`,
+    { timeoutMs: 8000 }
+  );
   if (!response.ok) {
-    throw new Error(`Errore reverse geocoding: ${response.statusText}`);
+    throw new Error(`${t.geoErrors.reverseFailed}: ${response.statusText}`);
   }
 
   const data: ReverseGeocodeResult = await response.json();
@@ -152,7 +167,7 @@ export async function reverseGeocodeGps(
     data.locality ||
     data.city ||
     data.principalSubdivision ||
-    'Posizione attuale';
+    t.search.currentPositionFallback;
 
   return {
     id: `gps_${latitude.toFixed(4)}_${longitude.toFixed(4)}`,

@@ -1,72 +1,67 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { HourlyRow } from './HourlyRow';
 import { Filter } from 'lucide-react';
-import { useAppStore } from '../../store/useAppStore';
+import { formatTemplate, useTranslation } from '../../i18n';
 import type { HourlyRowData } from '../../types/weather.types';
 
 interface HourlyVerticalListProps {
   hourly: HourlyRowData[];
   isToday: boolean;
+  currentHourNum: number;
+  onlyFromNow: boolean;
+  onToggleOnlyFromNow: () => void;
 }
 
 export const HourlyVerticalList: React.FC<HourlyVerticalListProps> = ({
   hourly,
   isToday,
+  currentHourNum,
+  onlyFromNow,
+  onToggleOnlyFromNow,
 }) => {
-  const preferences = useAppStore((state) => state.preferences);
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
-  const [onlyFromNow, setOnlyFromNow] = useState(preferences.defaultFilterFromNow);
+  const { t } = useTranslation();
+  const [expandedTime, setExpandedTime] = useState<string | null>(null);
 
-  // Sync if preference changes
-  useEffect(() => {
-    if (preferences.defaultFilterFromNow && isToday) {
-      setOnlyFromNow(true);
-    }
-  }, [preferences.defaultFilterFromNow, isToday]);
-
-  const currentHourNum = new Date().getHours();
-
-  const handleToggle = (index: number) => {
-    setExpandedIndex((prev) => (prev === index ? null : index));
+  const handleToggle = (time: string) => {
+    setExpandedTime((prev) => (prev === time ? null : time));
   };
 
-  const displayedRows = isToday && onlyFromNow
-    ? hourly.filter((row) => {
-        const h = parseInt(row.hour.split(':')[0], 10);
-        return h >= currentHourNum;
-      })
-    : hourly;
+  const displayedRows =
+    isToday && onlyFromNow
+      ? hourly.filter((row) => {
+          const h = parseInt(row.hour.split(':')[0], 10);
+          return h >= currentHourNum;
+        })
+      : hourly;
 
   return (
-    <div className="w-full px-3 py-2 space-y-2">
-      {/* Header with filter toggle */}
+    <div className="w-full px-4 pt-3 pb-1 space-y-2">
       <div className="flex items-center justify-between px-1 text-xs text-slate-400">
-        <span className="font-semibold text-slate-200 flex items-center gap-1.5">
-          <span>Previsione Oraria</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-normal num-tabular">
-            {displayedRows.length} ore
+        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 flex items-center gap-2">
+          <span>{t.hourly.title}</span>
+          <span className="text-[10px] text-slate-600 normal-case num-tabular">
+            {formatTemplate(t.hourly.hoursCount, { count: displayedRows.length })}
           </span>
         </span>
 
         {isToday && (
           <button
-            onClick={() => setOnlyFromNow((prev) => !prev)}
+            onClick={onToggleOnlyFromNow}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors ${
               onlyFromNow
-                ? 'bg-sky-500/20 border-sky-500/60 text-sky-300 font-semibold shadow-sm'
-                : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-sky-500/15 border-sky-400/40 text-sky-400'
+                : 'bg-transparent border-slate-800/80 text-slate-400 hover:text-slate-200'
             }`}
             type="button"
           >
             <Filter className="w-3 h-3" />
-            <span>Da adesso</span>
+            <span>{t.hourly.fromNow}</span>
           </button>
         )}
       </div>
 
-      {/* Rows Grouped in Clean Container */}
-      <div className="rounded-3xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md overflow-hidden shadow-xl divide-y divide-slate-800/50 card-surface">
-        {displayedRows.map((row, idx) => {
+      <div className="rounded-2xl bg-slate-900/55 border border-slate-800/75 overflow-hidden card-surface">
+        {displayedRows.map((row) => {
           const hourNum = parseInt(row.hour.split(':')[0], 10);
           const isCurrent = isToday && hourNum === currentHourNum;
 
@@ -75,8 +70,8 @@ export const HourlyVerticalList: React.FC<HourlyVerticalListProps> = ({
               key={row.time}
               row={row}
               isCurrentHour={isCurrent}
-              isExpanded={expandedIndex === idx}
-              onToggle={() => handleToggle(idx)}
+              isExpanded={expandedTime === row.time}
+              onToggle={() => handleToggle(row.time)}
             />
           );
         })}

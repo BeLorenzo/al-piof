@@ -1,4 +1,5 @@
 import pkg from '../../package.json';
+import { fetchWithTimeout } from '../api/httpClient';
 
 export const CURRENT_APP_VERSION: string = pkg.version;
 const GITHUB_REPO = 'BeLorenzo/al-piof';
@@ -66,9 +67,13 @@ export async function checkForAppUpdates(force = false): Promise<UpdateInfo | nu
 
     // 1. Prova API GitHub Releases per ottenere link APK diretto e note di rilascio
     try {
-      const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github.v3+json' },
-      });
+      const response = await fetchWithTimeout(
+        `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+        {
+          headers: { Accept: 'application/vnd.github.v3+json' },
+          timeoutMs: 8000,
+        }
+      );
 
       if (response.ok) {
         const data = await response.json();
@@ -92,8 +97,9 @@ export async function checkForAppUpdates(force = false): Promise<UpdateInfo | nu
     // 2. Fallback statico su raw.githubusercontent.com (zero rate-limit) se l'API è bloccata o 403
     if (!latestTag) {
       try {
-        const rawRes = await fetch(
-          `https://raw.githubusercontent.com/${GITHUB_REPO}/main/package.json?t=${Date.now()}`
+        const rawRes = await fetchWithTimeout(
+          `https://raw.githubusercontent.com/${GITHUB_REPO}/main/package.json?t=${Date.now()}`,
+          { timeoutMs: 8000 }
         );
         if (rawRes.ok) {
           const pkg = await rawRes.json();

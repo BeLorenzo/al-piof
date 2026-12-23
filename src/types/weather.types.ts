@@ -1,14 +1,11 @@
+export * from './api.types';
+export * from './preferences.types';
+
 export type WeatherModel =
   | 'best_match'
   | 'meteoswiss_icon_ch2'
   | 'ecmwf_ifs025'
   | 'icon_d2';
-
-export interface WeatherModelOption {
-  id: WeatherModel;
-  label: string;
-  description: string;
-}
 
 export interface Location {
   id: string;
@@ -65,122 +62,6 @@ export interface HourlyModelComparison {
   dotColorClass: string;
 }
 
-// --- Raw Open-Meteo Forecast Response ---
-export interface OpenMeteoForecastResponse {
-  latitude: number;
-  longitude: number;
-  elevation: number;
-  timezone: string;
-  timezone_abbreviation: string;
-  current?: {
-    time: string;
-    temperature_2m: number;
-    relative_humidity_2m: number;
-    apparent_temperature: number;
-    is_day: number;
-    precipitation: number;
-    weather_code: number;
-    cloud_cover: number;
-    surface_pressure: number;
-    wind_speed_10m: number;
-    wind_direction_10m: number;
-    wind_gusts_10m: number;
-    dew_point_2m?: number;
-  };
-  minutely_15?: {
-    time: string[];
-    precipitation: number[];
-  };
-  hourly: {
-    time: string[];
-    temperature_2m: number[];
-    apparent_temperature: number[];
-    precipitation_probability: number[];
-    precipitation: number[];
-    weather_code: number[];
-    cloud_cover: number[];
-    wind_speed_10m: number[];
-    wind_direction_10m: number[];
-    wind_gusts_10m: number[];
-    uv_index: number[];
-    freezing_level_height: number[];
-    relative_humidity_2m: number[];
-    visibility: number[];
-    dew_point_2m?: number[];
-    surface_pressure?: number[];
-    [key: string]: any; // Allows dynamic multi-model suffixes like temperature_2m_best_match
-  };
-  daily: {
-    time: string[];
-    weather_code: number[];
-    temperature_2m_max: number[];
-    temperature_2m_min: number[];
-    apparent_temperature_max: number[];
-    apparent_temperature_min: number[];
-    sunrise: string[];
-    sunset: string[];
-    uv_index_max: number[];
-    precipitation_sum: number[];
-    precipitation_probability_max: number[];
-    wind_speed_10m_max: number[];
-    wind_gusts_10m_max: number[];
-    [key: string]: any;
-  };
-}
-
-// --- Raw Open-Meteo Air Quality Response ---
-export interface OpenMeteoAirQualityResponse {
-  latitude: number;
-  longitude: number;
-  current?: {
-    time: string;
-    european_aqi: number;
-    pm10: number;
-    pm2_5: number;
-    nitrogen_dioxide: number;
-    ozone: number;
-    alder_pollen: number;
-    birch_pollen: number;
-    grass_pollen: number;
-    mugwort_pollen: number;
-    olive_pollen: number;
-    ragweed_pollen: number;
-  };
-  hourly?: {
-    time: string[];
-    european_aqi: number[];
-    pm10: number[];
-    pm2_5: number[];
-  };
-}
-
-// --- Geocoding Responses ---
-export interface GeocodingResult {
-  id: number;
-  name: string;
-  latitude: number;
-  longitude: number;
-  elevation?: number;
-  country_code?: string;
-  country?: string;
-  admin1?: string;
-  admin2?: string;
-  population?: number;
-}
-
-export interface GeocodingResponse {
-  results?: GeocodingResult[];
-}
-
-export interface ReverseGeocodeResult {
-  city?: string;
-  locality?: string;
-  principalSubdivision?: string;
-  countryName?: string;
-  latitude?: number;
-  longitude?: number;
-}
-
 // --- Normalized Domain Models ---
 export interface HourlyRowData {
   time: string; // ISO string
@@ -190,6 +71,7 @@ export interface HourlyRowData {
   apparentTemperature: number;
   dewPoint: number;
   weatherCode: number;
+  isDay: boolean;
   precipitationProbability: number;
   precipitation: number;
   windSpeed: number;
@@ -215,76 +97,6 @@ export interface MoonInfo {
   illuminationPct: number; // 0 - 100%
   moonrise: string; // "21:30" or "--:--"
   moonset: string; // "07:15" or "--:--"
-}
-
-export type AppTheme =
-  | 'dynamic'
-  | 'oled'
-  | 'light'
-  | 'warm_paper'
-  | 'rose_milk'
-  | 'cyberpink'
-  | 'forest'
-  | 'ocean'
-  | 'slate'
-  | 'swiss'
-  | 'custom';
-
-export type AccentColor =
-  | 'sky'
-  | 'pink'
-  | 'emerald'
-  | 'amber'
-  | 'violet'
-  | 'rose'
-  | 'custom';
-
-export type AppFont = 'technical' | 'mono' | 'serif' | 'rounded' | 'editorial' | 'system';
-export type TempUnit = 'celsius' | 'fahrenheit';
-export type WindUnit = 'kmh' | 'ms' | 'knots';
-export type SurfaceStyle = 'glass' | 'flat' | 'contrast';
-
-export type BentoCardId =
-  | 'visibility'
-  | 'cloudSun'
-  | 'airQuality'
-  | 'pressureDew'
-  | 'wind'
-  | 'humidity'
-  | 'uv'
-  | 'sunMoon'
-  | 'freezingLevel';
-
-export type WidgetTheme = 'slate_dark' | 'rose_milk' | 'oled' | 'light' | 'glass';
-
-export interface WidgetConfig {
-  theme: WidgetTheme;
-  showRain: boolean;
-  showWind: boolean;
-  showAqi: boolean;
-  showUv: boolean;
-  showPressure?: boolean;
-  showHumidity?: boolean;
-}
-
-export interface UserPreferences {
-  theme: AppTheme;
-  customBgColor: string;
-  accentColor: AccentColor;
-  customAccentColor: string;
-  font: AppFont;
-  surfaceStyle: SurfaceStyle;
-  useEnsembleAverageInBlend: boolean;
-  roundTemperatures: boolean;
-  windUnit: WindUnit;
-  defaultFilterFromNow: boolean;
-  compactHourlyRows: boolean;
-  showTextSummary: boolean;
-  showModelComparison: boolean;
-  showHistoricalAlmanac: boolean;
-  showBottomRadarPreview: boolean;
-  visibleBentoCards: BentoCardId[];
-  widgetConfig?: WidgetConfig;
 }
 
 export interface DailyForecastData {
@@ -326,6 +138,8 @@ export interface DailyForecastData {
 
 export interface CurrentWeatherData {
   time: string;
+  localHour: number;
+  localTimeIso: string;
   temperature: number;
   apparentTemperature: number;
   dewPoint: number;
@@ -407,5 +221,3 @@ export interface NormalizedWeatherData {
   modelUsed: WeatherModel;
   updatedAt: string;
 }
-
-export type ViewMode = 'hourly' | 'chart' | 'radar';

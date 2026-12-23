@@ -2,11 +2,37 @@ import type {
   HistoricalAlmanacData,
   HistoricalYearRecord,
 } from '../types/weather.types';
+import { fetchWithTimeout } from './httpClient';
 
 const ARCHIVE_API_URL = 'https://archive-api.open-meteo.com/v1/archive';
 
-// In-memory cache per coordinate e data per azzerare chiamate ripetute
-const almanacCache = new Map<string, HistoricalAlmanacData>();
+interface CachedHistoricalBase {
+  referenceDate: string;
+  avgTempMax: number;
+  avgTempMin: number;
+  records: HistoricalYearRecord[];
+}
+
+const MAX_CACHE_ENTRIES = 30;
+// In-memory LRU-bounded cache per coordinate e data (senza currentTempMax/anomalia)
+const almanacCache = new Map<string, CachedHistoricalBase>();
+
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+function buildResultWithForecast(
+  base: CachedHistoricalBase,
+  currentForecastMax: number
+): HistoricalAlmanacData {
+  const tempMaxAnomaly =
+    Math.round((currentForecastMax - base.avgTempMax) * 10) / 10;
+  return {
+    ...base,
+    currentTempMax: currentForecastMax,
+    tempMaxAnomaly,
+  };
+}
 
 export async function fetchHistoricalAlmanac(
   latitude: number,
@@ -15,8 +41,9 @@ export async function fetchHistoricalAlmanac(
   currentForecastMax: number
 ): Promise<HistoricalAlmanacData | null> {
   const cacheKey = `${latitude.toFixed(2)}_${longitude.toFixed(2)}_${selectedDateStr}`;
-  if (almanacCache.has(cacheKey)) {
-    return almanacCache.get(cacheKey)!;
+  const cached = almanacCache.get(cacheKey);
+  if (cached) {
+    return buildResultWithForecast(cached, currentForecastMax);
   }
 
   const parts = selectedDateStr.split('-');
@@ -30,7 +57,9 @@ export async function fetchHistoricalAlmanac(
     year: number,
     yearsAgo: number
   ): Promise<HistoricalYearRecord | null> => {
-    const targetDate = `${year}-${monthDay}`;
+    const safeMonthDay =
+      monthDay === '02-29' && !isLeapYear(year) ? '02-28' : monthDay;
+    const targetDate = `${year}-${safeMonthDay}`;
     const params = new URLSearchParams({
       latitude: latitude.toString(),
       longitude: longitude.toString(),
@@ -42,7 +71,9 @@ export async function fetchHistoricalAlmanac(
     });
 
     try {
-      const res = await fetch(`${ARCHIVE_API_URL}?${params.toString()}`);
+      const res = await fetchWithTimeout(`${ARCHIVE_API_URL}?${params.toString()}`, {
+        timeoutMs: 10000,
+      });
       if (!res.ok) return null;
       const data = await res.json();
       if (!data.daily || !data.daily.time || data.daily.time.length === 0) {
@@ -87,20 +118,21 @@ export async function fetchHistoricalAlmanac(
           10
       ) / 10;
 
-    const tempMaxAnomaly =
-      Math.round((currentForecastMax - avgTempMax) * 10) / 10;
-
-    const result: HistoricalAlmanacData = {
+    const base: CachedHistoricalBase = {
       referenceDate: selectedDateStr,
       avgTempMax,
       avgTempMin,
-      currentTempMax: currentForecastMax,
-      tempMaxAnomaly,
       records: validRecords,
     };
 
-    almanacCache.set(cacheKey, result);
-    return result;
+    if (almanacCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = almanacCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        almanacCache.delete(oldestKey);
+      }
+    }
+    almanacCache.set(cacheKey, base);
+    return buildResultWithForecast(base, currentForecastMax);
   } catch {
     return null;
   }
