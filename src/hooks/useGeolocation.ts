@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Geolocation } from '@capacitor/geolocation';
 import { reverseGeocodeGps } from '../api/geocodingApi';
+import { getTranslations } from '../i18n';
 import { useAppStore } from '../store/useAppStore';
 import type { Location } from '../types/weather.types';
 
@@ -37,6 +38,8 @@ export function useGeolocation() {
         let lat: number;
         let lon: number;
 
+        const lang = useAppStore.getState().preferences.language;
+        const geoErr = getTranslations(lang).geoErrors;
         try {
           // Try Capacitor native geolocation first
           const permission = await Geolocation.checkPermissions();
@@ -46,7 +49,7 @@ export function useGeolocation() {
             }
             const req = await Geolocation.requestPermissions();
             if (req.location !== 'granted') {
-              throw new Error('Permessi di localizzazione non concessi');
+              throw new Error(geoErr.permissionDenied);
             }
           }
           const coordinates = await Geolocation.getCurrentPosition({
@@ -58,7 +61,9 @@ export function useGeolocation() {
         } catch (nativeErr) {
           // Fallback to browser navigator.geolocation
           if (!('geolocation' in navigator)) {
-            throw new Error('Geolocalizzazione non supportata dal dispositivo');
+            throw new Error(geoErr.unsupported, {
+              cause: nativeErr,
+            });
           }
 
           const position = await new Promise<GeolocationPosition>(
@@ -90,7 +95,7 @@ export function useGeolocation() {
         }
 
         // Reverse geocode to get city / locality name for the new coordinates
-        const location = await reverseGeocodeGps(lat, lon);
+        const location = await reverseGeocodeGps(lat, lon, lang);
         location.isCurrentLocation = true;
         setSelectedLocation(location);
         if (!silent) {
@@ -98,10 +103,9 @@ export function useGeolocation() {
         }
         return location;
       } catch (err: unknown) {
+        const lang = useAppStore.getState().preferences.language;
         const msg =
-          err instanceof Error
-            ? err.message
-            : 'Impossibile rilevare la posizione attuale';
+          err instanceof Error ? err.message : getTranslations(lang).geoErrors.failed;
         if (!silent) {
           setError(msg);
         }

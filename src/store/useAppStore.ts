@@ -1,11 +1,21 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type {
+  AppLanguage,
   Location,
   WeatherModel,
   ViewMode,
   UserPreferences,
 } from '../types/weather.types';
+
+const VALID_LANGUAGES: AppLanguage[] = ['it', 'en', 'fr', 'es', 'de', 'ru', 'ja'];
+
+function resolveInitialLanguage(): AppLanguage {
+  if (typeof navigator === 'undefined') return 'it';
+  const raw = navigator.languages?.[0] || navigator.language || 'it';
+  const base = raw.toLowerCase().split(/[-_]/)[0] as AppLanguage;
+  return VALID_LANGUAGES.includes(base) ? base : 'en';
+}
 
 export const DEFAULT_FALLBACK_LOCATION: Location = {
   id: '45.4642_9.1900_Milano',
@@ -22,7 +32,8 @@ export const DEFAULT_FALLBACK_LOCATION: Location = {
 export const DEFAULT_FAVORITES: Location[] = [];
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
-  theme: 'dynamic',
+  language: resolveInitialLanguage(),
+  theme: 'obsidian',
   customBgColor: '#fce7f3',
   accentColor: 'sky',
   customAccentColor: '#f43f5e',
@@ -31,30 +42,31 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   useEnsembleAverageInBlend: true,
   roundTemperatures: false,
   windUnit: 'kmh',
-  defaultFilterFromNow: false,
+  defaultFilterFromNow: true,
   compactHourlyRows: false,
   showTextSummary: true,
   showModelComparison: true,
   showHistoricalAlmanac: true,
-  showBottomRadarPreview: true,
+  showBottomRadarPreview: false,
+  showHourScrubber: false,
   visibleBentoCards: [
     'visibility',
+    'cloudSun',
     'airQuality',
     'pressureDew',
     'wind',
     'humidity',
     'uv',
     'sunMoon',
-    'cloudSun',
   ],
   widgetConfig: {
-    theme: 'slate_dark',
+    theme: 'glass',
     showRain: true,
     showWind: true,
     showAqi: true,
     showUv: true,
-    showPressure: false,
-    showHumidity: false,
+    showPressure: true,
+    showHumidity: true,
   },
 };
 
@@ -147,9 +159,20 @@ export const useAppStore = create<AppState>()(
             ? stateObj.selectedModel
             : 'best_match';
 
+        const rawLang = stateObj.preferences?.language;
+        const safeLang: AppLanguage =
+          rawLang && VALID_LANGUAGES.includes(rawLang)
+            ? rawLang
+            : resolveInitialLanguage();
+
         const mergedPrefs: UserPreferences = {
           ...DEFAULT_PREFERENCES,
           ...(stateObj.preferences || {}),
+          language: safeLang,
+          widgetConfig: {
+            ...DEFAULT_PREFERENCES.widgetConfig!,
+            ...(stateObj.preferences?.widgetConfig || {}),
+          },
         };
 
         return {

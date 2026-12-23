@@ -1,4 +1,5 @@
 import type { OpenMeteoAirQualityResponse } from '../types/weather.types';
+import { fetchWithTimeout } from './httpClient';
 
 const OPEN_METEO_AIR_QUALITY_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 
@@ -27,7 +28,10 @@ export async function fetchAirQuality(
     hourly: ['european_aqi', 'pm10', 'pm2_5'].join(','),
   });
 
-  const response = await fetch(`${OPEN_METEO_AIR_QUALITY_URL}?${params.toString()}`);
+  const response = await fetchWithTimeout(
+    `${OPEN_METEO_AIR_QUALITY_URL}?${params.toString()}`,
+    { timeoutMs: 10000 }
+  );
 
   if (!response.ok) {
     throw new Error(

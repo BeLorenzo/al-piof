@@ -2,6 +2,7 @@ import type {
   OpenMeteoForecastResponse,
   WeatherModel,
 } from '../types/weather.types';
+import { fetchWithTimeout } from './httpClient';
 
 const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
@@ -64,7 +65,10 @@ export async function fetchForecast(
     ].join(','),
   });
 
-  const response = await fetch(`${OPEN_METEO_FORECAST_URL}?${params.toString()}`);
+  const response = await fetchWithTimeout(
+    `${OPEN_METEO_FORECAST_URL}?${params.toString()}`,
+    { timeoutMs: 12000 }
+  );
 
   if (!response.ok) {
     throw new Error(
@@ -140,7 +144,7 @@ export async function fetchModelComparisons(
   // Tentativo con 1 retry leggero per evitare che spike momentanei disattivino il confronto
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch(url);
+      const response = await fetchWithTimeout(url, { timeoutMs: 10000 });
       if (response.ok) {
         return await response.json();
       }
