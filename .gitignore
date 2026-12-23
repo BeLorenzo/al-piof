@@ -34,7 +34,10 @@ Thumbs.db
 android/app/build/
 android/.gradle/
 android/local.properties
+android/key.properties
 android/captures/
+*.jks
+*.keystore
 *.apk
 *.aab
 /*.png
@@ -42,3 +45,7 @@ android/captures/
 # Agent playbooks & internal skills
 AGENT_PLAYBOOK.md
 .agents/
+GEMINI.md
+
+# Local audit & development plans
+AUDIT_PLAN.md
