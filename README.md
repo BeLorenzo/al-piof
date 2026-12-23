@@ -1,179 +1,197 @@
-# 🌦️ Al piöf — Previsioni Meteo Multi-Modello & Widget Android
-
 <div align="center">
 
-![Vite](https://img.shields.io/badge/Vite-6.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![React](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Capacitor](https://img.shields.io/badge/Capacitor-6.2-119EFF?style=for-the-badge&logo=capacitor&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Zero Ads](https://img.shields.io/badge/Publicity-ZERO_ADS-success?style=for-the-badge)
-![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+# Al piöf
 
-**Un'applicazione meteo mobile-first e Android nativa ad alta precisione, priva di pubblicità, basata sul consenso tra i modelli MeteoSwiss (ICON-CH2) ed ECMWF, con Widget personalizzabile per la Home Screen.**
+**Ad-free multi-model weather app for Android and Web (PWA), combining MeteoSwiss ICON-CH2, ECMWF, and DWD ICON with a native vector home screen widget.**
 
-<p align="center">
-  <img src="docs/images/preview_main.png" width="23%" alt="Dashboard Principale" />
-  <img src="docs/images/preview_hourly.png" width="23%" alt="Previsioni Orarie & 7 Giorni" />
-  <img src="docs/images/preview_style.png" width="23%" alt="Personalizzazione Aspetto & Temi" />
-  <img src="docs/images/preview_widget.png" width="23%" alt="Configuratore Widget Android" />
-</p>
+[![Build & Release APK](https://github.com/BeLorenzo/al-piof/actions/workflows/build-apk.yml/badge.svg)](https://github.com/BeLorenzo/al-piof/actions/workflows/build-apk.yml)
+[![Latest Release](https://img.shields.io/github/v/release/BeLorenzo/al-piof?color=38BDF8)](https://github.com/BeLorenzo/al-piof/releases/latest)
+[![Capacitor](https://img.shields.io/badge/Capacitor-6.2-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/github/license/BeLorenzo/al-piof)](LICENSE)
 
-[Caratteristiche](#caratteristiche) • [La Genesi: Vibe Coding](#vibe-coding) • [Widget Android](#widget-android) • [Architettura](#architettura) • [Installazione](#installazione)
+[Web App](https://al-piof.vercel.app) · [Download APK](https://github.com/BeLorenzo/al-piof/releases/latest) · [Screenshots](#screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started)
 
 </div>
 
 ---
 
-<a id="vibe-coding"></a>
-## 💡 La Genesi: Esperimento di "Pure Vibe Coding"
+*Al piöf* ("It's raining" in Lombard) delivers high-resolution forecasts with no ads, no tracking, no accounts, and no paid API keys. It runs natively on Android via Capacitor (with a standalone resizable home screen widget) and as a mobile-first PWA hosted on **[al-piof.vercel.app](https://al-piof.vercel.app)** (installable on iOS via Safari *Add to Home Screen*).
 
-Tutto nasce da uno **sbatti quotidiano**: aprire le consuete app meteo commerciali (3B Meteo, IlMeteo, ecc.) e dover aspettare 30 secondi di pubblicità video non skippabili, schivare banner invasivi a tutto schermo e leggere previsioni spesso basate su modelli globali generici a bassa risoluzione che sulle Prealpi e in Pianura Padana faticano a cogliere microclimi e temporali improvvisi.
+## Download & Web App
 
-Questo progetto è nato come una sfida personale di **AI-Augmented Development / Vibe Coding**:
-> *È possibile ideare, ingegnerizzare, rifinire e distribuire un'app meteo completa, con tanto di consenso multi-modello scientifico, dati Copernicus CAMS, radar nazionale e Widget nativo Android in circa 48 ore di tempo perso, lanciando prompt ragionati e chirurgici a un agente AI mentre si fa tutt'altro (lavoro quotidiano, commissioni, vita)?*
+- **Android APK:** Grab the latest signed release from **[GitHub Releases](https://github.com/BeLorenzo/al-piof/releases/latest)**.
+- **Web / iOS (PWA):** Open **[al-piof.vercel.app](https://al-piof.vercel.app)** and add it to your home screen.
 
-La risposta è **Al piöf** (*"Piove"*, in dialetto lombardo/bergamasco):
-- **Nessun framework bloatware:** codice pulito, TypeScript in modalità `strict: true` (zero `any`).
-- **Nessun intermediario a pagamento:** zero abbonamenti, zero API key commerciali da registrare.
-- **Funziona subito:** disponibile sia come file `.apk` installabile su qualsiasi smartphone Android, sia come Web App / PWA pronta per Vercel e utilizzabile su iPhone/iOS tramite Safari (*"Aggiungi a Home"*).
+> **Upgrade Note (`v1.0.x` → `v2.0.0`):** Starting with `v2.0.0`, APKs are signed with a dedicated release keystore instead of the debug key. If you installed a `v1.0.x` build, uninstall it once before installing `v2.0.0` — subsequent updates install seamlessly in place.
 
----
+## Screenshots
 
-<a id="caratteristiche"></a>
-## ⚡ Caratteristiche Principali
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/images/preview_main.png" width="200" alt="Dashboard" /></td>
+    <td align="center"><img src="docs/images/preview_chart.png" width="200" alt="Chart and Details" /></td>
+    <td align="center"><img src="docs/images/preview_style.png" width="200" alt="Themes and Style" /></td>
+    <td align="center"><img src="docs/images/preview_widget.png" width="200" alt="Android Widget" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Dashboard</b></td>
+    <td align="center"><b>Chart &amp; Details</b></td>
+    <td align="center"><b>Themes &amp; Style</b></td>
+    <td align="center"><b>Android Widget</b></td>
+  </tr>
+</table>
 
-### 1. 🤖 Algoritmo di Consenso Multi-Modello (Regola del 2-su-3)
-La maggior parte delle app meteo si affida a un solo modello matematico o prende il peggior codice orario della giornata (basta una goccia da 0.1 mm alle 3 del mattino per marchiare l'intera giornata con l'icona di un temporale).
-- **MeteoSwiss ICON-CH2 (1-2 km):** il modello ad altissima risoluzione della Confederazione Elvetica, imbattibile per orografia alpina, prealpina e laghi del Nord Italia.
-- **ECMWF IFS025 (9 km):** il prestigioso modello globale del Centro Europeo a medio termine.
-- **DWD ICON-D2 / Seamless:** la fisica atmosferica del servizio meteorologico tedesco.
-- **Riconciliazione automatica:** se 2 modelli su 3 prevedono cielo coperto ma asciutto, l'app mostra una nuvola e non un'icona di pioggia ingannevole.
+## Features
 
-### 2. 🌡️ Temperatura in Tempo Reale & Percezione Fisiologica
-- **Interpolazione al minuto:** tra un'ora e l'altra la temperatura non resta congelata al valore fisso di inizio ora, ma viene interpolata matematicamente al minuto, rispecchiando l'esatta curva termica di riscaldamento/raffreddamento senza fare chiamate di rete inutili.
-- **Calcolo fisiologico europeo del percepito:** risolto il noto difetto di Open-Meteo (che usa la formula australiana e sottrae 4-5°C a caso con un filo di vento). *Al piöf* adotta lo standard europeo: zona di comfort termico, Wind Chill (solo sotto i 10°C) e Humidex (per il caldo afoso estivo), considerando la radiazione solare reale.
+### Multi-Model Consensus & Forecasting
+- **Selectable Weather Models:** Switch between *Blend* (auto), **MeteoSwiss ICON-CH2** (1–2 km alpine resolution), **ECMWF IFS025**, and **DWD ICON-D2**.
+- **2-of-3 Consensus Engine:** Reconciles hourly, daily, and current WMO codes against actual precipitation amounts and majority model agreement so trace rainfall (`0.1 mm`) does not mark an entire dry day as rainy.
+- **Confidence Scoring & Spread:** Expandable unified confidence pill showing agreement scores, temperature spread (`Δ°C`), precipitation concordance, and lead-time horizon decay across 7 days.
+- **Location-Aware Timezones & Astronomy:** Uses Open-Meteo `utc_offset_seconds` and real sunrise/sunset times for day/night icons, current-hour highlighting, and 15-minute nowcast windows anywhere in the world.
 
-<a id="widget-android"></a>
-### 3. 📱 Widget Android Nativo Personalizzabile (4x1 • 4x2)
-Sviluppato nativamente con `RemoteViews` e `AppWidgetProvider` in Java/Android per garantire **zero drain di batteria** e massima fluidità:
-- **Formato Base 4x1 con Prossime 4 Ore sempre visibili:** progettato per occupare 4x1 celle sulla Home Screen mostrando meteo attuale, card informative scelte e la fascia oraria fissa con l'andamento delle **prossime 4 ore**.
-- **5 Stili grafici dedicati:** *Scuro Slate*, *Quarzo Rosa (Pastello)*, *Nero OLED Puro* (salva-batteria), *Vetro Frosted* e *Chiaro Minimal*.
-- **6 Card informative extra a scelta:** attiva o disattiva liberamente **Pioggia (% e mm)**, **Vento (km/h)**, **Qualità dell'Aria (EAQI)**, **Indice UV**, **Pressione Atmosferica (hPa)** e **Umidità Relativa (%)**.
-- **Espansione automatica 5 Giorni (`4x2`):** ridimensionando il widget in verticale sulla Home Screen in formato **4x2**, compaiono automaticamente sotto le 4 ore tutte le previsioni generali dei **prossimi 5 giorni**.
-- **Anteprima interattiva 1:1 in-app:** simula in tempo reale temi, card attive e formati (`4x1` / `4x2`) direttamente nelle impostazioni prima di posizionarlo sulla Home.
+### Physiological Feels-Like & Interpolation
+- **Minute-Level Interpolation:** Smoothly interpolates current temperature, apparent temperature, humidity, and wind between hourly slots on a 30-second client tick with zero extra network calls.
+- **European Apparent Temperature:** Computes Wind Chill (`T ≤ 10°C`), Humidex (`T ≥ 26°C`, `RH ≥ 40%`), and temperate solar/wind comfort adjustments.
+- **Dew Point, UV & Moon Phase:** Magnus-Tetens dew point with comfort labels, WHO UV scale (`/11`), barometric pressure trend, and lunar illumination/rise/set via `suncalc`.
 
-### 4. 🍃 Qualità dell'Aria & Pollini CAMS Copernicus
-Dati in tempo reale dal programma europeo Copernicus:
-- Indice Europeo Qualità dell'Aria (**EAQI**), $\text{PM}_{10}$, $\text{PM}_{2.5}$, Ozono ($O_3$) e Biossido di Azoto ($NO_2$).
-- **Monitoraggio 6 specie di pollini:** Betulla, Ontano, Graminacee, Artemisia, Olivo e Ambrosia, con valori decimali e **calendario fenologico stagionale** (evita il panico da "zero pollini" spiegando quando la pianta è in riposo vegetativo).
+### Native Android Widget (`4×1` & `4×2`)
+- **Responsive Dual Layouts:** Dedicated compact `4×1` layout (`widget_weather_compact.xml`) shows the current condition, up to 4 dynamic metric chips on a single row, and the next 4 hours with zero vertical clipping; resizing vertically to `4×2+` switches to the expanded layout (`widget_weather.xml`) with up to 6 chips on 2 rows and a 5-day forecast.
+- **Native Vector Icons & Quiet Luxury Themes:** 9 Lucide-style `VectorDrawable` XML weather icons (replacing system emojis), 6 themes (*Obsidian*, smoky *Frosted Glass*, *Slate Dark*, *OLED Black*, *Light Minimal*, and *Rose Quartz*), hairline dividers, and signal-only chip coloring (color appears only when rain, wind, AQI, or UV cross meaningful thresholds).
+- **Standalone Background Sync:** Refreshes every 30 minutes via `WorkManager` (`WeatherWidgetWorker`), handles GPS drift (`>500 m`), debounces manual tap refreshes, mirrors physiological feels-like and WMO reconciliation in Java (`WmoMapper`), and syncs directly with the selected app language.
 
-### 5. 📡 Mappa Radar e Precipitazioni Interattiva
-- **Radar & Precipitazioni ECMWF:** animazione dinamica dei nuclei di pioggia con timeline oraria interattiva e nowcast predittivo per monitorare temporali e rovesci in tempo reale.
+### 7-Language Live Localization
+- Full runtime translation switcher covering **English**, **Italian**, **French**, **Spanish**, **German**, **Russian**, and **Japanese** — dynamically updates UI copy, WMO weather descriptions, AQI/UV/dew comfort labels, lunar phases, daily summaries, `date-fns` dates, geocoding responses, `document.documentElement.lang`, and the native Android widget.
 
-### 6. 🔄 Aggiornamenti In-App Automatici (Android APK)
-Nessun bisogno di controllare manualmente GitHub: esclusivamente sull'app Android nativa (disattivato su Web/Vercel che si aggiorna in automatico), un checker all'avvio rileva eventuali nuove release e mostra un **modale in sovraimpressione** con l'elenco puntato delle novità per scaricare con un tocco il nuovo `.apk`.
+### Air Quality, Radar & 5-Year Almanac
+- **Copernicus CAMS Air Quality:** Real-time and hourly **EAQI**, PM10, PM2.5, NO₂, O₃, and 6 pollen species with seasonal dormancy notes.
+- **Interactive Weather Radar:** Sandboxed Windy embed supporting rain forecast, live radar, temperature, wind, and cloud layers with a hairline layer selector and intensity legend.
+- **5-Year Historical Almanac:** Hairline strip comparing the selected day against the same date over the previous five years (with weather icons, leap-year fallback, and anomaly delta against the active forecast).
 
----
+### Quiet Luxury Obsidian UI & PWA
+- **Two-Level Personalization:** 5 curated 1-tap collections (*Obsidian*, *Swiss Editorial*, *Atmospheric*, *Pure OLED*, *Rose Quartz*) plus an expandable advanced accordion for custom background/accent color pickers, 5 on-demand fonts, 3 card finishes, and an *Essential / Full* layout density switch.
+- **Web App / iOS Support:** Web app manifest, SVG favicon, Apple touch icon, `100dvh` safe-area layout, smooth pill toggles, fixed-height settings sheet, and accessible modals with `Escape` and backdrop dismissal.
+- **Android In-App Update Checker:** Native-only semver check against GitHub Releases (with raw `package.json` fallback) presenting release notes and a host-whitelisted APK download link.
 
-<a id="architettura"></a>
-## 🛠️ Architettura Tecnica
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 18, TypeScript 5.7 (`strict: true`), Vite 6, Tailwind CSS 3 |
+| Data & State | TanStack Query 5, Zustand 5 (`persist`), `date-fns`, `suncalc`, `lucide-react` |
+| Mobile Runtime | Ionic Capacitor 6 (`@capacitor/core`, `@capacitor/android`, `@capacitor/geolocation`) |
+| Native Android | Java `AppWidgetProvider`, `RemoteViews`, `VectorDrawable`, `WorkManager`, `CapacitorPlugin` bridge |
+| Quality & CI | ESLint (flat config), Vitest (30 unit tests), GitHub Actions, Vercel |
+
+## Project Structure
 
 ```text
-├── android/                         # Runtime Android & Capacitor
-│   └── app/src/main/
-│       ├── java/it/alpiof/app/
-│       │   ├── MainActivity.java           # BridgeActivity Capacitor
-│       │   ├── WeatherWidgetProvider.java  # Gestione nativa del Widget Android
-│       │   └── WidgetBridgePlugin.java     # Plugin di sincronizzazione Web -> Android
-│       └── res/
-│           ├── layout/widget_weather.xml   # Layout XML del Widget
-│           └── drawable/                   # Stili e sfondi (OLED, Rosa, Slate, Glass)
-├── src/
-│   ├── api/
-│   │   ├── weatherApi.ts           # Client Open-Meteo Forecast & Multi-Modello
-│   │   ├── airQualityApi.ts        # Client CAMS Copernicus Air Quality
-│   │   └── geocodingApi.ts         # Reverse Geocoding & Ricerca coordinate
-│   ├── components/
-│   │   ├── forecast/               # Scrubber orario, lista verticale 24h, grafici SVG
-│   │   ├── hero/                   # Hero in tempo reale, Bento Grid, modale qualità aria
-│   │   ├── layout/                 # TopBar, status bar, banner aggiornamenti GitHub
-│   │   ├── radar/                  # Mappa radar interattiva Windy
-│   │   └── settings/               # Selettore temi, anteprima widget, opzioni calcoli
-│   ├── hooks/
-│   │   └── useWeatherData.ts       # Hook unificato con cache TanStack & interpolazione
-│   ├── store/
-│   │   └── useAppStore.ts          # Stato globale persistito su localStorage (Zustand)
-│   └── utils/
-│       ├── meteoMath.ts            # Formule fisiologiche, dew point, Wind Chill, Humidex
-│       ├── weatherConsensus.ts     # Algoritmo di voto e coerenza tra modelli
-│       ├── themePalettes.ts        # Generatore di scale cromatiche neutre e accenti
-│       ├── updateChecker.ts        # Verifica automatica nuove release da GitHub
-│       └── widgetBridge.ts         # Interfaccia TypeScript verso il widget Android
-├── vercel.json                     # Configurazione routing SPA per deploy Vercel
-└── vite.config.ts                  # Bundler Vite con plugin React
+src/
+├── api/                         # Timeout HTTP client, Open-Meteo, CAMS, Archive & Geocoding
+├── components/
+│   ├── forecast/                # Day selector, scrubber, hourly list/accordion, SVG chart, comparisons
+│   ├── hero/                    # Hero summary, hairline details grid, air quality modal, 15-min nowcast
+│   ├── layout/                  # Top bar, bottom dock, update notification modal
+│   ├── radar/                   # Windy embed section
+│   ├── search/                  # Debounced cancellable location search modal
+│   └── settings/                # Collections/advanced theme, language/data, layout, widget & live preview
+├── hooks/                       # useWeatherData, useGeolocation, useForegroundSync, useEscapeKey
+├── i18n/                        # Typed dictionaries (it, en, fr, es, de, ru, ja) & useTranslation hook
+├── store/                       # Persisted Zustand store with safe defaults & migration
+├── types/                       # api.types.ts, preferences.types.ts, weather.types.ts
+└── utils/
+    ├── normalizers/             # Pure hourly, daily, current, AQI & location clock normalizers
+    ├── __tests__/               # Vitest unit tests (i18n, consensus, thermodynamics, normalizer, etc.)
+    ├── astronomy.ts             # SunCalc lunar phase details
+    ├── aqiScale.ts              # EAQI scale mapping
+    ├── daySummary.ts            # Localized smart daily summary generator
+    ├── fontLoader.ts            # On-demand optional Google Fonts loader
+    ├── formatters.ts            # Fixed-decimal temperature & wind unit formatters
+    ├── modelComparison.ts       # Spread, concordance & reliability scoring
+    ├── scrollUtils.ts           # Smooth scroll helper across view tabs
+    ├── themePalettes.ts         # Palette definitions (incl. Obsidian)
+    ├── themeUtils.ts            # Runtime CSS variable theme engine
+    ├── thermodynamics.ts        # Dew point, Wind Chill, Humidex, UV, circular wind mean
+    ├── updateChecker.ts         # GitHub Releases semver checker
+    ├── weatherConsensus.ts      # Multi-model 2-of-3 WMO reconciliation
+    ├── widgetBridge.ts          # TypeScript bridge + host-whitelisted external URL opener
+    ├── windUtils.ts             # Compass bearing helpers
+    └── wmoCodes.ts              # Localized WMO labels, short labels & icons
+android/app/src/main/
+├── java/it/alpiof/app/
+│   ├── MainActivity.java            # Capacitor BridgeActivity + WorkManager init
+│   ├── WidgetBridgePlugin.java      # Web-to-Android widget sync & validated external URL opener
+│   ├── WeatherWidgetProvider.java   # Responsive 4×1/4×2 RemoteViews, themes & debounced refresh
+│   ├── WeatherWidgetUpdater.java    # Background HTTP weather/AQI/GPS updater
+│   ├── WeatherWidgetWorker.java     # Periodic 30-min WorkManager scheduler
+│   ├── WidgetHttpClient.java        # HttpURLConnection GET helper
+│   └── WmoMapper.java               # Localized WMO labels, vector icon mapping & feels-like math
+└── res/
+    ├── drawable/                    # 9 native VectorDrawable weather icons + theme/chip backgrounds
+    ├── layout/                      # widget_weather_compact.xml (4×1) & widget_weather.xml (4×2+)
+    └── xml/                         # weather_widget_info.xml
+public/                              # PWA manifest, SVG favicon, Apple touch & app icons
 ```
 
----
+## Getting Started
 
-<a id="installazione"></a>
-## 🚀 Installazione & Download APK
+### Prerequisites
+- **Node.js 20+**
+- **Java JDK 21+** & **Android SDK** (only required for native Android builds)
 
-### Scaricare l'APK pre-compilato
-1. Vai nella sezione [**Releases**](https://github.com/BeLorenzo/al-piof/releases) di questo repository.
-2. Scarica il file `al-piof-v1.0.4.apk` (o la versione più recente disponibile).
-3. Aprilo sul tuo smartphone Android e conferma l'installazione (autorizzando l'installazione da browser/fonti sconosciute se richiesto).
-4. Vai sulla Home, tieni premuto su uno spazio vuoto $\rightarrow$ **Widget** $\rightarrow$ cerca **Al piöf** e trascinalo sullo schermo!
-
----
-
-### Compilazione da Sorgente (Per Sviluppatori)
-
-Requisiti: **Node.js 18+**, **Java JDK 17+** e **Android SDK** (Android Studio o Command Line Tools).
-
+### Local Web Development
 ```bash
-# 1. Clona il repository
 git clone https://github.com/BeLorenzo/al-piof.git
 cd al-piof
-
-# 2. Installa le dipendenze
-npm install
-
-# 3. Esegui in locale su browser (Web App)
+npm ci
 npm run dev
+```
 
-# 4. Compila il bundle di produzione e sincronizza con Capacitor
+### Quality Checks
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+### Local Android Debug Build
+```bash
 npm run build
 npx cap sync android
-
-# 5. Compila l'APK Android
 cd android
 ./gradlew assembleDebug
-
-# L'APK compilato si troverà in:
-# android/app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Per installarlo direttamente sullo smartphone collegato via USB con debug attivo:
-```bash
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+## Release Build & CI/CD
+
+### Local Release Signing
+No keystores or passwords are committed to this repository. To sign release builds locally, create a gitignored `android/key.properties`:
+
+```properties
+storePassword=your-store-password
+keyPassword=your-key-password
+keyAlias=alpiof
+storeFile=upload-keystore.jks
 ```
 
----
+Place the keystore at `android/app/upload-keystore.jks` and run `./gradlew assembleRelease` inside `android/`. When `android/key.properties` is absent, Gradle falls back to debug signing so contributors can build locally without secrets.
 
-## 🌐 Deploy su Vercel (Web / iPhone)
+### GitHub Actions Workflow
+[`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml):
+1. Runs `npm run lint`, `npm test`, and `npm run build` as quality gates.
+2. Syncs Capacitor (`npx cap sync android`) and configures release signing from repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Tag builds (`v*`) fail fast if signing secrets are missing.
+3. Compiles and uploads `app-release.apk` as a workflow artifact.
+4. Publishes a **GitHub Release** with a versioned APK (`al-piof-vX.Y.Z.apk`) and extracted Git tag notes on any `v*` tag push.
 
-Il progetto è già configurato per Vercel:
-1. Collega questo repository su [Vercel](https://vercel.com).
-2. Framework Preset: **Vite**.
-3. Build Command: `npm run build`.
-4. Output Directory: `dist`.
-5. Apri il link dal browser Safari del tuo iPhone e tocca il tasto Condividi $\rightarrow$ *"Aggiungi a schermata Home"*.
+## Deploy on Vercel (Web / iOS)
 
----
+Import the repository on [Vercel](https://vercel.com) with the **Vite** preset (`npm run build`, output directory `dist`). [`vercel.json`](vercel.json) configures SPA routing and HTTP security headers (including CSP).
 
-## 📄 Licenza
+## Data Attribution & License
 
-Distribuito sotto licenza **MIT**. Libero per uso personale, modifica e studio.
-Dati meteorologici forniti gratuitamente da [Open-Meteo.com](https://open-meteo.com) sotto licenza Attribution 4.0 International (CC BY 4.0).
-Mappe radar fornite da [Windy.com](https://www.windy.com).
+- Weather, air quality, historical archive, and geocoding data provided by [Open-Meteo](https://open-meteo.com) (CC BY 4.0) and Copernicus CAMS.
+- Additional street/neighborhood search via [OpenStreetMap Nominatim](https://nominatim.org) and reverse geocoding via [BigDataCloud](https://www.bigdatacloud.com).
+- Radar map embeds provided by [Windy](https://www.windy.com).
+
+Released under the [MIT License](LICENSE).
